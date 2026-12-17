@@ -1,5 +1,12 @@
 # AGENTS.md
 
+> Component of the Drycc Workflow platform. `../workflow/AGENTS.md` defines
+> the platform-wide rules — Language, commit format, design and test
+> discipline, the Controller API contract, CI-injected build variables
+> (DEV_REGISTRY/CODENAME), and the integration architecture — and they
+> apply in full here. This file adds only the rules specific to this
+> repository; update it in the same commit that changes them.
+
 ## Project Overview
 
 Drycc Pkg is a shared Go utility library for Drycc projects. Its module path is `github.com/drycc/pkg`. The repository contains library packages only, with no executables. Prioritize downstream compatibility when changing public APIs or existing behavior.
@@ -44,23 +51,18 @@ test -z "$(gofmt -l .)"
 
 CI runs `make bootstrap test`. The Makefile uses Podman and `${DEV_REGISTRY}/drycc/go-dev` to run builds, `lint`, and tests. Podman, `DEV_REGISTRY`, and the image's `lint` command must be available. Do not change the CI build approach merely to simplify local testing.
 
-`make bootstrap` generates `vendor/`, and the coverage command generates `coverage.txt`. Do not commit these artifacts unless explicitly requested.
+`make bootstrap` generates `vendor/` and the coverage command generates `coverage.txt`; both are local artifacts, never committed (No Committed Local State in `../workflow/AGENTS.md`).
 
 ## Downstream Dependencies and Mandatory Synchronization
 
-**Every change to this repository must include a downstream dependency check and all required synchronization; do not limit the work to this repository.** Do not assume which repositories are downstream consumers. Check references both before making changes and before completion:
+The mandatory downstream search, update, and verification requirements are defined by `../workflow/AGENTS.md` (Downstream Synchronization) and apply in full here; this section records only the pkg-specific mechanics.
+
+Discover which repositories consume `github.com/drycc/pkg` before starting and again before claiming completion:
 
 ```sh
 find .. -maxdepth 4 -name go.mod -type f -readable \
   -exec grep -lF 'github.com/drycc/pkg' {} +
 ```
-
-As of 2026-11-19, local source checks and a search of the Drycc GitHub organization found:
-
-| Sibling repository | Current relationship | Required action |
-| --- | --- | --- |
-| `../builder` | Direct dependency; imports `github.com/drycc/pkg/log` | Update `go.mod`/`go.sum` and run tests |
-| `../workflow-cli` | Direct dependency; imports `github.com/drycc/pkg/prettyprint` | Update `go.mod`/`go.sum` and run tests |
 
 For each repository that already depends on this module, run the following once the target commit is available:
 
@@ -70,7 +72,7 @@ go mod tidy
 go test ./...
 ```
 
-Use a temporary Go workspace to test unpublished local changes. Do not leave temporary `replace` directives or `go.work` files in the final changes. If a downstream repository is missing, a dependency cannot be updated, or tests cannot run, report the blocker explicitly. Never skip synchronization silently or claim that downstream verification passed when it did not.
+Use a temporary Go workspace to test unpublished local changes.
 
 ## Completion Checklist
 
